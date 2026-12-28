@@ -18,8 +18,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalLocale
-import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.unit.LayoutDirection
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -191,7 +189,6 @@ class MainActivity : FragmentActivity() {
             CompositionLocalProvider(
                 LocalLayoutDirection provides
                     if (com.mobilegh.i18n.I18n.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
-                LocalLocale provides Locale(com.mobilegh.i18n.I18n.locale.toLanguageTag()),
             ) {
                 MobileGhTheme {
                     CompositionLocalProvider(LocalTranslationCache provides vm.translationCache) { AppRoot(nav) }
