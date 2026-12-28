@@ -115,6 +115,7 @@ object TranslationEngine {
         TranslationLanguageOption("auto", "Auto"),
         TranslationLanguageOption("zh", "简体中文"),
         TranslationLanguageOption("en", "English"),
+        TranslationLanguageOption("ar", "العربية"),
         TranslationLanguageOption("ja", "日本語"),
         TranslationLanguageOption("ko", "한국어"),
         TranslationLanguageOption("fr", "Français"),
@@ -367,7 +368,7 @@ object TranslationEngine {
     fun effectiveTargetLanguage(override: String? = null): String {
         val chosen = override?.takeIf { it.isNotBlank() && it != "auto" }
             ?: targetLanguage.takeIf { it != "auto" }
-        return chosen ?: if (I18n.isEnglish) "en" else "zh"
+        return chosen ?: I18n.languageCode
     }
 
     fun languageLabel(code: String): String = when (code.lowercase(Locale.ROOT)) {
@@ -375,6 +376,7 @@ object TranslationEngine {
         "zh", "zh-cn", "zh-hans" -> tr("简体中文")
         "zh-tw", "zh-hant" -> tr("繁体中文")
         "en" -> "English"
+        "ar" -> "العربية"
         "ja" -> "日本語"
         "ko" -> "한국어"
         "fr" -> "Français"
@@ -382,7 +384,7 @@ object TranslationEngine {
         "es" -> "Español"
         "ru" -> "Русский"
         else -> Locale.forLanguageTag(code).getDisplayLanguage(
-            if (I18n.isEnglish) Locale.ENGLISH else Locale.SIMPLIFIED_CHINESE,
+            I18n.locale,
         ).ifBlank { code }
     }
 
@@ -1410,6 +1412,7 @@ object TranslationEngine {
         val targetName = when (normalizeCode(target)) {
             "zh" -> "Simplified Chinese"
             "en" -> "English"
+            "ar" -> "Arabic"
             "ja" -> "Japanese"
             "ko" -> "Korean"
             "fr" -> "French"

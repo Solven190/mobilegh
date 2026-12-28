@@ -2396,7 +2396,6 @@ GitHub 授权登录（双线同步）	GitHub authorization sign-in (dual-channel
 已加载的通知里没有 {0}	No {0} in loaded notifications
 在 {0} 中没有匹配的通知	No matching notifications in {0}
 关于 Issue / PR 通知	About Issue / PR notifications
-• Make sure Watch is enabled on the repository to receive new Issues / PRs from others
 热门仓库	Trending repositories
 查看全部通知	View all notifications
 查看文件信息	View file info
@@ -5245,3 +5244,5 @@ GitHub 拒绝了操作，请检查账号权限后重试。	GitHub denied this ac
 查看全部审查者	View all reviewers
 已加载的审查者中没有匹配结果	No matches among the reviewers loaded so far
 暂无审查者	No reviewers yet
+选择「跟随系统」时，中文系统显示中文，阿拉伯语系统显示阿拉伯语，其他语言显示英文。	With "Follow system", Chinese systems show Chinese, Arabic systems show Arabic, and other languages show English.
+、	, 

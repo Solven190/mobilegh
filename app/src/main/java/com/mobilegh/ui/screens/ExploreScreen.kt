@@ -472,7 +472,7 @@ private fun RecommendedRepoCard(repo: Repo, visible: Boolean) {
 
                     Spacer(Modifier.height(8.dp))
 
-                    val preview = snippet ?: remember(repo, I18n.isEnglish) {
+                    val preview = snippet ?: remember(repo, I18n.language) {
                         buildString {
                             append(trf("最新推送：{0}", relTime(repo.pushedAt ?: repo.updatedAt)))
                             append("\nForks  ${fmtCount(repo.forksCount)}")
@@ -551,7 +551,7 @@ internal fun ExploreActivityCard(e: Event) {
     val g = Gh.c
     val (o, r) = remember(e.repo.name) { e.repo.name.substringBefore('/') to e.repo.name.substringAfter('/', "") }
     val repo = remember(o, r) { Screen.Repo(o, r) }
-    val desc = remember(e, I18n.isEnglish) { describeEvent(e, repo) }
+    val desc = remember(e, I18n.language) { describeEvent(e, repo) }
     val badgeColor = eventToneColor(desc.tone, g)
     val (repoDesc, repoOwnerAvatar) = rememberRepoMeta(o, r)
     val repoAvatarUrl = remember(e.actor, o, repoOwnerAvatar) {

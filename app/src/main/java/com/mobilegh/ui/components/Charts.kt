@@ -119,7 +119,7 @@ fun LineChart(
     val style = TextStyle(fontSize = 9.sp, color = g.fgMuted)
     var selected by remember(a, b) { mutableIntStateOf(-1) }
     val leftInset = 28.dp
-    val summary = remember(labels, a, b, nameA, nameB, I18n.isEnglish) { lineChartSummary(labels, a, b, nameA, nameB) }
+    val summary = remember(labels, a, b, nameA, nameB, I18n.language) { lineChartSummary(labels, a, b, nameA, nameB) }
     val peak = remember(a, b) { maxOf(a.maxOrNull() ?: 0, b.maxOrNull() ?: 0) }
     Canvas(modifier.fillMaxWidth().height(160.dp + ChartBubbleSpace).testTag("chart").semantics { contentDescription = summary }.chartSelectPoints(a.size, leftInset) { selected = it }) {
         if (a.isEmpty()) return@Canvas
@@ -176,7 +176,7 @@ fun BarChart(
     onDoubleTap: ((Int) -> Unit)? = null,
 ) {
     var selected by remember(values, labels) { mutableIntStateOf(-1) }
-    val summary = remember(values, labels, unit, I18n.isEnglish) { barChartSummary(values, labels, unit) }
+    val summary = remember(values, labels, unit, I18n.language) { barChartSummary(values, labels, unit) }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         val caption = when {
             values.isEmpty() -> tr("暂无数据")

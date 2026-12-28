@@ -1,7 +1,6 @@
 package com.mobilegh.i18n
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -11,14 +10,18 @@ class I18nTest {
         assertEquals("共 3 个文件", trf("共 {0} 个文件", 3))
     }
 
-    @Test fun languageChoiceResolvesToEnglishOnlyWhenNeeded() {
-        assertFalse(I18n.resolve(AppLanguage.Chinese, "en"))
-        assertTrue(I18n.resolve(AppLanguage.English, "zh"))
-        assertFalse(I18n.resolve(AppLanguage.System, "zh"))
-        assertFalse(I18n.resolve(AppLanguage.System, "ZH"))
-        assertTrue(I18n.resolve(AppLanguage.System, "ja"))
+    @Test fun languageChoiceResolvesToTheDisplayedLanguage() {
+        assertEquals(AppLanguage.Chinese, I18n.resolve(AppLanguage.Chinese, "en"))
+        assertEquals(AppLanguage.English, I18n.resolve(AppLanguage.English, "zh"))
+        assertEquals(AppLanguage.Arabic, I18n.resolve(AppLanguage.Arabic, "en"))
+        assertEquals(AppLanguage.Chinese, I18n.resolve(AppLanguage.System, "zh"))
+        assertEquals(AppLanguage.Chinese, I18n.resolve(AppLanguage.System, "ZH"))
+        assertEquals(AppLanguage.Arabic, I18n.resolve(AppLanguage.System, "ar"))
+        assertEquals(AppLanguage.Arabic, I18n.resolve(AppLanguage.System, "AR"))
+        assertEquals(AppLanguage.English, I18n.resolve(AppLanguage.System, "ja"))
         assertEquals(AppLanguage.Chinese, AppLanguage.of(null))
         assertEquals(AppLanguage.English, AppLanguage.of("en"))
+        assertEquals(AppLanguage.Arabic, AppLanguage.of("ar"))
         assertEquals(AppLanguage.System, AppLanguage.of("system"))
     }
 
@@ -29,7 +32,7 @@ class I18nTest {
         assertEquals("#{0}", map["#{0} 号"])
         assertEquals("Two\nlines", map["两行\n文字"])
         assertEquals("Backslash\\", map["反斜杠\\"])
-        assertFalse(map.containsKey("无译文"))
+        assertEquals(false, map.containsKey("无译文"))
     }
 
     @Test fun escapeAndUnescapeRoundTrip() {
@@ -138,5 +141,43 @@ class EnglishDictionaryTest {
             // 「中文|语境」的中文部分必须是真实存在的普通条目，否则语境条目没有退路也没有对应源码
             assertTrue("语境条目缺少基础条目：$key", key.substringBefore('|') in keys)
         }
+    }
+}
+
+/** 检查随应用发布的阿拉伯语词典：与英文词典键完全一致、占位符齐全、没有空译文或中文残留 */
+class ArabicDictionaryTest {
+    private fun entriesOf(name: String): List<Pair<String, String>> {
+        var d = java.io.File(System.getProperty("user.dir")).absoluteFile
+        while (!java.io.File(d, "app/src/main/assets/i18n/$name").isFile && d.parentFile != null) d = d.parentFile
+        return java.io.File(d, "app/src/main/assets/i18n/$name").readLines(Charsets.UTF_8)
+            .filter { it.isNotEmpty() && !it.startsWith("##") && '\t' in it }.map {
+                I18n.unescape(it.substringBefore('\t')) to I18n.unescape(it.substringAfter('\t'))
+            }
+    }
+
+    @Test fun arabicDictionaryCoversEveryEnglishKeyExactlyOnce() {
+        val englishKeys = entriesOf("en.tsv").map { it.first }
+        val arabicKeys = entriesOf("ar.tsv").map { it.first }
+        assertEquals("阿拉伯语词典与英文词典的键不一致", englishKeys.toSet(), arabicKeys.toSet())
+        assertEquals("阿拉伯语词典有重复的键", arabicKeys.size, arabicKeys.toSet().size)
+    }
+
+    @Test fun everyArabicTranslationKeepsThePlaceholdersAndFormatSpecifiers() {
+        val placeholder = Regex("""\{\d+\}""")
+        val format = Regex("""%[0-9.]*[a-zA-Z]""")
+        entriesOf("ar.tsv").forEach { (zh, ar) ->
+            assertTrue("译文为空：$zh", ar.isNotBlank())
+            assertEquals("占位符不一致：$zh -> $ar", placeholder.findAll(zh).map { it.value }.sorted().toList(), placeholder.findAll(ar).map { it.value }.sorted().toList())
+            assertEquals("格式符不一致：$zh -> $ar", format.findAll(zh).map { it.value }.toList(), format.findAll(ar).map { it.value }.toList())
+        }
+    }
+
+    @Test fun arabicMessagesDoNotFallBackToChineseExceptForLanguageNames() {
+        val han = Regex("[\u4e00-\u9fff]")
+        val languageNames = setOf("简体中文", "中文", "日本語", "繁体中文")
+        val untranslated = entriesOf("ar.tsv").filter { (key, value) ->
+            han.containsMatchIn(value) && key !in languageNames
+        }
+        assertTrue("Untranslated messages: " + untranslated.take(5), untranslated.isEmpty())
     }
 }

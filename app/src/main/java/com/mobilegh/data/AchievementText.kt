@@ -6,7 +6,7 @@ import com.mobilegh.i18n.trf
 
 /**
  * 成就的本地化显示。GitHub 的成就名称、说明和解锁历史只返回英文，即使请求带中文语言也一样，
- * 所以在中文模式下进行本地翻译：已知成就按 slug 查表，说明与历史句式按规则替换，其余保留原文。
+ * 所以在中文和阿拉伯语模式下进行本地翻译：已知成就按 slug 查表，说明与历史句式按规则替换，其余保留原文。
  * 英文模式下直接保留 GitHub 返回的规范英文文本。
  */
 object AchievementText {
@@ -25,7 +25,7 @@ object AchievementText {
         "mars-2020-contributor" to { tr("火星 2020 贡献者") },
     )
 
-    /** 成就名称：已知的 slug 用对应中文，英文模式及未知徽章保留 GitHub 英文名。 */
+    /** 成就名称：已知的 slug 用对应译名，英文模式及未知徽章保留 GitHub 英文名。 */
     fun name(slug: String, fallback: String): String {
         if (I18n.isEnglish) return fallback
         return names[slug]?.invoke() ?: fallback
@@ -38,44 +38,44 @@ object AchievementText {
             trf("{0} 的拉取请求已被合并。", it.groupValues[1])
         },
         DescriptionRule(Regex("""^(@\S+) created (?:a )?repositor(?:y|ies) that (?:has|have) many stars\s*\.?$""")) {
-            "${it.groupValues[1]} 创建了获得大量 Star 的仓库。"
+            trf("{0} 创建了获得大量 Star 的仓库。", it.groupValues[1])
         },
         DescriptionRule(Regex("""^(@\S+) closed (?:an|multiple) issues? or pull requests? within 5 minutes of opening\s*\.?$""")) {
-            "${it.groupValues[1]} 在创建后 5 分钟内关闭了 Issue 或拉取请求。"
+            trf("{0} 在创建后 5 分钟内关闭了 Issue 或拉取请求。", it.groupValues[1])
         },
         DescriptionRule(Regex("""^(@\S+) coauthored (?:a )?commits? on (?:a )?merged pull requests?\s*\.?$""")) {
-            "${it.groupValues[1]} 在已合并的拉取请求中参与了共同提交。"
+            trf("{0} 在已合并的拉取请求中参与了共同提交。", it.groupValues[1])
         },
         DescriptionRule(Regex("""^(@\S+) merged (?:a )?pull requests? without (?:a )?review\s*\.?$""")) {
-            "${it.groupValues[1]} 在未经代码审查的情况下合并了拉取请求。"
+            trf("{0} 在未经代码审查的情况下合并了拉取请求。", it.groupValues[1])
         },
         DescriptionRule(Regex("""^(@\S+) answered discussions\s*\.?$""")) {
-            "${it.groupValues[1]} 在讨论中提供了被采纳的回答。"
+            trf("{0} 在讨论中提供了被采纳的回答。", it.groupValues[1])
         },
         DescriptionRule(Regex("""^(@\S+) had (?:an )?accepted answers? on discussions?\s*\.?$""")) {
-            "${it.groupValues[1]} 在讨论中的回答被采纳。"
+            trf("{0} 在讨论中的回答被采纳。", it.groupValues[1])
         },
         DescriptionRule(Regex("""^(@\S+) has sponsored (\d+) organizations? or users?\s*\.?$""")) {
-            "${it.groupValues[1]} 已赞助 ${it.groupValues[2]} 位用户或组织。"
+            trf("{0} 已赞助 {1} 位用户或组织。", it.groupValues[1], it.groupValues[2])
         },
         DescriptionRule(Regex("""^(@\S+) sponsored (?:an )?open source (?:contributor|work).*$""")) {
-            "${it.groupValues[1]} 赞助了开源贡献。"
+            trf("{0} 赞助了开源贡献。", it.groupValues[1])
         },
         DescriptionRule(Regex("""^(@\S+) contributed code to (?:several )?repositories in the 2020 GitHub Archive Program\s*\.?$""")) {
-            "${it.groupValues[1]} 为 2020 GitHub 代码存档计划贡献了代码。"
+            trf("{0} 为 2020 GitHub 代码存档计划贡献了代码。", it.groupValues[1])
         },
         DescriptionRule(Regex("""^(@\S+) contributed code to .*Mars 2020.*$""")) {
-            "${it.groupValues[1]} 为火星 2020 无人直升机任务用到的仓库贡献了代码。"
+            trf("{0} 为火星 2020 无人直升机任务用到的仓库贡献了代码。", it.groupValues[1])
         },
         DescriptionRule(Regex("""^(@\S+) reacted to something on GitHub with a heart emoji\s*\.?$""")) {
-            "${it.groupValues[1]} 在 GitHub 上使用爱心表情做出了回应。"
+            trf("{0} 在 GitHub 上使用爱心表情做出了回应。", it.groupValues[1])
         },
         DescriptionRule(Regex("""^(@\S+) had commits merged into (?:a )?public repositor(?:y|ies)\s*\.?$""")) {
-            "${it.groupValues[1]} 向公开仓库合并了提交。"
+            trf("{0} 向公开仓库合并了提交。", it.groupValues[1])
         },
     )
 
-    /** 成就说明：在中文模式下匹配并翻译常见 GitHub 成就说明，其余与英文模式保留原文。 */
+    /** 成就说明：在中文和阿拉伯语模式下匹配并翻译常见 GitHub 成就说明，其余与英文模式保留原文。 */
     fun description(text: String): String {
         if (I18n.isEnglish) return text
         val trimmed = text.trim()
@@ -107,24 +107,23 @@ object AchievementText {
         var out = line
         out = out.replace(multiTierUnlocked) { m ->
             val tiers = tierWord.findAll(m.groupValues[1]).map { tierLabel(it.groupValues[1]) }.toList()
-            if (tiers.size <= 1) trf("{0}已解锁", tiers.firstOrNull() ?: m.groupValues[1])
-            else "${tiers.joinToString("、")}已解锁"
+            trf("{0}已解锁", tiers.joinToString(tr("、")).ifEmpty { m.groupValues[1] })
         }
-        out = out.replace(percentUnlocked) { m -> "${m.groupValues[1]}% 已解锁" }
+        out = out.replace(percentUnlocked) { m -> trf("{0}% 已解锁", m.groupValues[1]) }
         out = out.replace(firstUnlocked) { m -> trf("首次解锁 {0}", m.groupValues[1]) }
-        out = out.replace(unlockedAt) { m -> "解锁于 ${m.groupValues[1]}" }
+        out = out.replace(unlockedAt) { m -> trf("解锁于 {0}", m.groupValues[1]) }
         out = out.replace(nthPullMerged) { m -> trf("第 {0} 个已合并的拉取请求", m.groupValues[1]) }
-        out = out.replace(nthAcceptedAnswer) { m -> "第 ${m.groupValues[1]} 个被采纳的回答" }
-        out = out.replace(nthSponsorship) { m -> "第 ${m.groupValues[1]} 次赞助" }
+        out = out.replace(nthAcceptedAnswer) { m -> trf("第 {0} 个被采纳的回答", m.groupValues[1]) }
+        out = out.replace(nthSponsorship) { m -> trf("第 {0} 次赞助", m.groupValues[1]) }
         out = out.replace(starMilestone) { m -> "⭐️ ${m.groupValues[1]} Star" }
-        out = out.replace(coauthoredUnknown, "与未知用户共同创作")
-        out = out.replace(coauthoredWith) { m -> "与 ${m.groupValues[1]} 共同创作" }
-        out = out.replace(mergedWithoutReview, "未经审查直接合并")
-        out = out.replace(closedQuickly) { m -> "在 ${m.groupValues[1].trim()} 内关闭" }
-        out = out.replace(archivedRepos, "以上仓库及更多项目已被永久存档")
+        out = out.replace(coauthoredUnknown) { tr("与未知用户共同创作") }
+        out = out.replace(coauthoredWith) { m -> trf("与 {0} 共同创作", m.groupValues[1]) }
+        out = out.replace(mergedWithoutReview) { tr("未经审查直接合并") }
+        out = out.replace(closedQuickly) { m -> trf("在 {0} 内关闭", m.groupValues[1].trim()) }
+        out = out.replace(archivedRepos) { tr("以上仓库及更多项目已被永久存档") }
         out = out.split(" · ").joinToString(" · ") { part ->
             val t = part.trim()
-            if (inaccessibleRepo.matches(t)) "不可访问的仓库" else part
+            if (inaccessibleRepo.matches(t)) tr("不可访问的仓库") else part
         }
         return out
     }

@@ -579,6 +579,7 @@ private fun themeName() = listOf(tr("跟随系统"), tr("浅色"), tr("深色"))
 private fun languageName() = when (com.mobilegh.i18n.I18n.choice) {
     com.mobilegh.i18n.AppLanguage.Chinese -> tr("简体中文")
     com.mobilegh.i18n.AppLanguage.English -> "English"
+    com.mobilegh.i18n.AppLanguage.Arabic -> "العربية"
     com.mobilegh.i18n.AppLanguage.System -> tr("跟随系统")
 }
 
@@ -603,7 +604,7 @@ private fun AppearanceSettings(openTranslation: () -> Unit) {
     Column(Modifier.padding(horizontal = 16.dp)) {
         // 语言名用各自的文字显示，不随界面语言翻译
         Segmented(
-            listOf(tr("简体中文"), "English", tr("跟随系统")), com.mobilegh.i18n.I18n.choice.ordinal, Modifier.fillMaxWidth(),
+            listOf(tr("简体中文"), "English", "العربية", tr("跟随系统")), com.mobilegh.i18n.I18n.choice.ordinal, Modifier.fillMaxWidth(),
         ) { index ->
             val target = com.mobilegh.i18n.AppLanguage.entries[index]
             if (target != com.mobilegh.i18n.I18n.choice) {
@@ -612,7 +613,7 @@ private fun AppearanceSettings(openTranslation: () -> Unit) {
             }
         }
         Text(
-            tr("选择「跟随系统」时，中文系统显示中文，其他语言显示英文。"),
+            tr("选择「跟随系统」时，中文系统显示中文，阿拉伯语系统显示阿拉伯语，其他语言显示英文。"),
             Modifier.padding(top = 8.dp), fontSize = 12.sp, lineHeight = 18.sp, color = g.fgMuted,
         )
     }

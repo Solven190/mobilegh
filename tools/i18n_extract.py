@@ -252,15 +252,23 @@ def main():
     print(f"files changed: {changed}, keys: {len(all_keys)}, unique: {len(uniq)}, skipped: {len(skipped)}")
     for s in skipped: print("SKIP", s)
     if a.check:
-        have = set()
-        for line in Path(a.dict).read_text(encoding="utf-8").split("\n"):
-            if not line or line.startswith("##") or "\t" not in line: continue
-            k = line.split("\t", 1)[0]
-            have.add(k.replace("\\n", "\n").replace("\\t", "\t").replace("\\\\", "\\"))
-        missing = [k for k in uniq if k not in have]
-        for k in missing: print("MISSING", k.replace("\n", "\\n"))
-        print(f"missing translations: {len(missing)}")
-        sys.exit(1 if missing else 0)
+        # 默认同时检查英文与阿拉伯语词典；--dict 指定单个词典时只检查它
+        dicts = [a.dict] if a.dict != str(ROOT / "app/src/main/assets/i18n/en.tsv") else [
+            str(ROOT / "app/src/main/assets/i18n/en.tsv"),
+            str(ROOT / "app/src/main/assets/i18n/ar.tsv"),
+        ]
+        total_missing = 0
+        for dict_path in dicts:
+            have = set()
+            for line in Path(dict_path).read_text(encoding="utf-8").split("\n"):
+                if not line or line.startswith("##") or "\t" not in line: continue
+                k = line.split("\t", 1)[0]
+                have.add(k.replace("\\n", "\n").replace("\\t", "\t").replace("\\\\", "\\"))
+            missing = [k for k in uniq if k not in have]
+            for k in missing: print(f"MISSING [{Path(dict_path).name}]", k.replace("\n", "\\n"))
+            print(f"missing translations in {Path(dict_path).name}: {len(missing)}")
+            total_missing += len(missing)
+        sys.exit(1 if total_missing else 0)
 
 
 if __name__ == "__main__":

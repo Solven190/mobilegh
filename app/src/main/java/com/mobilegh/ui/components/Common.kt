@@ -92,6 +92,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -108,6 +109,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
@@ -128,10 +130,22 @@ import com.mobilegh.i18n.trf
 
 // ---------------- 图标 ----------------
 
+// 方向性图标：从右到左的界面里水平镜像（返回箭头指向右、「前进」箭头指向左），其余图标不镜像
+private val directionalIcons = setOf(
+    R.drawable.oc_arrow_left, R.drawable.oc_arrow_right, R.drawable.oc_chevron_right,
+)
+
+/** 方向性图标在 RTL 界面中的镜像修饰；非方向性图标原样返回 */
+@Composable
+private fun Modifier.mirrorInRtl(@DrawableRes icon: Int): Modifier =
+    if (icon in directionalIcons && LocalLayoutDirection.current == LayoutDirection.Rtl) {
+        graphicsLayer { scaleX = -1f }
+    } else this
+
 /** [contentDescription] 为空时图标按装饰处理（读屏跳过），与原来的行为一致 */
 @Composable
 fun Oc(@DrawableRes icon: Int, tint: Color = Gh.c.fgMuted, size: Dp = 16.dp, modifier: Modifier = Modifier, contentDescription: String? = null) {
-    Icon(painterResource(icon), contentDescription, modifier.size(size), tint = tint)
+    Icon(painterResource(icon), contentDescription, modifier.size(size).mirrorInRtl(icon), tint = tint)
 }
 
 /**
@@ -230,7 +244,7 @@ fun OcButton(@DrawableRes icon: Int, onClick: () -> Unit, tint: Color = Gh.c.fg,
     }
     GhTooltip(label) {
         IconButton(onClick = onClick, enabled = enabled) {
-            Icon(painterResource(icon), label, Modifier.size(20.dp), tint = if (enabled) tint else Gh.c.fgMuted.copy(alpha = 0.28f))
+            Icon(painterResource(icon), label, Modifier.size(20.dp).mirrorInRtl(icon), tint = if (enabled) tint else Gh.c.fgMuted.copy(alpha = 0.28f))
         }
     }
 }

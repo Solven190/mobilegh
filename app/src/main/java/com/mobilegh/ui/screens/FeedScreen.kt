@@ -78,7 +78,7 @@ fun FeedScreen() {
 internal fun FeedContent(login: String, feed: Pager<Event>) {
     val nav = LocalNav.current
     var category by rememberSaveable(login) { mutableStateOf(EventCat.All) }
-    val options = remember(I18n.isEnglish) { EventCat.filterOptions.map { it.label } }
+    val options = remember(I18n.language) { EventCat.filterOptions.map { it.label } }
     val state = rememberEntryLazyListState("feed:$login:${category.name}")
     val filtered = category != EventCat.All
 

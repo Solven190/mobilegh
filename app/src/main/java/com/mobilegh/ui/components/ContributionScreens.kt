@@ -440,7 +440,7 @@ internal fun ContributionBreakdown(
 @Composable
 fun ContributionPieScreen(screen: Screen.ContributionPie) {
     val g = Gh.c
-    val slices = remember(screen, g, I18n.isEnglish) { screen.slices(g) }
+    val slices = remember(screen, g, I18n.language) { screen.slices(g) }
     val total = slices.sumOf { it.value }
     val restrictedCount = screen.restrictedCount
     val period = when {

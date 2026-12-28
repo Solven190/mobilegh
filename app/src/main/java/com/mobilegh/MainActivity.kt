@@ -17,6 +17,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.unit.LayoutDirection
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import com.mobilegh.data.AppLock
@@ -182,10 +186,18 @@ class MainActivity : FragmentActivity() {
                 com.mobilegh.data.GitHubSession.maintain()
             }
             LaunchedEffect(AppLock.enabled, AppLock.locked) { updateSecureFlags() }
-            MobileGhTheme {
-                CompositionLocalProvider(LocalTranslationCache provides vm.translationCache) { AppRoot(nav) }
-                // 从通知冷启动时优先展示下载记录，避免默认链接询问盖住任务。
-                if (!AppLock.locked && !Downloads.dialogVisible) LinkDefaultPrompt()
+            // 界面方向与区域设置只跟随应用语言：阿拉伯语从右到左，其余从左到右，
+            // 与设备语言无关（设备是阿拉伯语而应用选英文时仍为从左到右，反之亦然）。
+            CompositionLocalProvider(
+                LocalLayoutDirection provides
+                    if (com.mobilegh.i18n.I18n.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
+                LocalLocale provides Locale(com.mobilegh.i18n.I18n.locale.toLanguageTag()),
+            ) {
+                MobileGhTheme {
+                    CompositionLocalProvider(LocalTranslationCache provides vm.translationCache) { AppRoot(nav) }
+                    // 从通知冷启动时优先展示下载记录，避免默认链接询问盖住任务。
+                    if (!AppLock.locked && !Downloads.dialogVisible) LinkDefaultPrompt()
+                }
             }
         }
     }

@@ -8,9 +8,9 @@ import androidx.compose.runtime.setValue
 import java.io.InputStream
 import java.util.Locale
 
-/** 界面语言的选择：固定中文、固定英文，或跟随系统（系统是中文就用中文，其余用英文） */
+/** 界面语言的选择：固定中文、英文、阿拉伯语，或跟随系统（中文系统用中文，阿拉伯语系统用阿拉伯语，其余用英文） */
 enum class AppLanguage(val code: String) {
-    Chinese("zh"), English("en"), System("system");
+    Chinese("zh"), English("en"), Arabic("ar"), System("system");
 
     companion object {
         fun of(code: String?): AppLanguage = entries.firstOrNull { it.code == code } ?: Chinese
@@ -18,74 +18,101 @@ enum class AppLanguage(val code: String) {
 }
 
 /**
- * 界面文案的中英切换。
+ * 界面文案的中文、英文与阿拉伯语切换。
  *
- * 源码里的文案本身就是中文，同时是词典的键：中文模式原样返回，英文模式去 `assets/i18n/en.tsv`
- * 查对应译文，查不到就退回中文（宁可显示中文也不显示空白或键名）。
+ * 源码里的文案本身就是中文，同时是词典的键：中文模式原样返回，英文和阿拉伯语模式分别去
+ * `assets/i18n/en.tsv`、`assets/i18n/ar.tsv` 查对应译文，查不到就退回中文（宁可显示中文也不显示空白或键名）。
  * 带变量的文案用 `{0}`、`{1}` 占位（[trf]），译文必须保留同样的占位符。
  *
  * 当前语言是 Compose 状态：界面读取文案时自动订阅，切换后立即重组刷新。
+ * 界面方向只由最终语言决定（阿拉伯语从右到左，其余从左到右），不由设备语言决定。
  */
 object I18n {
-    private var english by mutableStateOf(false)
     private var prefs: SharedPreferences? = null
     private var appContext: Context? = null
 
-    @Volatile private var dictionary: Map<String, String>? = null
+    @Volatile private var dictionaries: Map<AppLanguage, Map<String, String>> = emptyMap()
 
     var choice by mutableStateOf(AppLanguage.Chinese)
         private set
 
-    val isEnglish: Boolean get() = english
+    /** 选择最终落到的语言，永远不是 [AppLanguage.System] */
+    var language by mutableStateOf(AppLanguage.Chinese)
+        private set
+
+    val isEnglish: Boolean get() = language == AppLanguage.English
+
+    val isArabic: Boolean get() = language == AppLanguage.Arabic
+
+    /** 阿拉伯语界面从右到左，其余语言从左到右 */
+    val isRtl: Boolean get() = isArabic
+
+    /** 当前语言的代码（zh / en / ar），供翻译目标语言等处使用 */
+    val languageCode: String get() = language.code
+
+    /** 当前语言的 Locale；阿拉伯语固定使用西文数字，与 GitHub 的数字显示保持一致 */
+    val locale: Locale
+        get() = when (language) {
+            AppLanguage.Arabic -> Locale.forLanguageTag("ar-u-nu-latn")
+            AppLanguage.English -> Locale.ENGLISH
+            else -> Locale.SIMPLIFIED_CHINESE
+        }
 
     fun init(context: Context) {
         appContext = context.applicationContext
         prefs = appContext!!.getSharedPreferences("i18n", Context.MODE_PRIVATE)
         choice = AppLanguage.of(prefs!!.getString("lang", null))
-        english = resolve(choice, Locale.getDefault().language)
+        language = resolve(choice, Locale.getDefault().language)
     }
 
     fun select(language: AppLanguage) {
         prefs?.edit()?.putString("lang", language.code)?.apply()
         choice = language
-        english = resolve(language, Locale.getDefault().language)
+        this.language = resolve(language, Locale.getDefault().language)
     }
 
-    /** 当前选择最终是否显示英文 */
-    internal fun resolve(choice: AppLanguage, systemLanguage: String): Boolean = when (choice) {
-        AppLanguage.Chinese -> false
-        AppLanguage.English -> true
-        AppLanguage.System -> !systemLanguage.equals("zh", ignoreCase = true)
+    /** 当前选择最终落到的语言：跟随系统时中文用中文、阿拉伯语用阿拉伯语，其余用英文 */
+    internal fun resolve(choice: AppLanguage, systemLanguage: String): AppLanguage = when (choice) {
+        AppLanguage.System -> when {
+            systemLanguage.equals("zh", ignoreCase = true) -> AppLanguage.Chinese
+            systemLanguage.equals("ar", ignoreCase = true) -> AppLanguage.Arabic
+            else -> AppLanguage.English
+        }
+        else -> choice
     }
 
     fun tr(zh: String): String {
-        if (!english) return zh
-        return (dictionary ?: load())[zh] ?: zh
+        if (language == AppLanguage.Chinese) return zh
+        return dictionary()[zh] ?: zh
     }
 
     fun trf(template: String, vararg args: Any?): String = fill(tr(template), args)
 
     /**
-     * 同一个中文词在不同位置对应不同英文（「标签」既是 Issue 的 label 也是 git 的 tag）时带上语境：
+     * 同一个中文词在不同位置对应不同译法（「标签」既是 Issue 的 label 也是 git 的 tag）时带上语境：
      * 词典里先查「中文|语境」，没有再退回普通条目。中文模式下语境不显示。
      */
     fun trc(zh: String, context: String): String {
-        if (!english) return zh
-        val dict = dictionary ?: load()
+        if (language == AppLanguage.Chinese) return zh
+        val dict = dictionary()
         return dict["$zh|$context"] ?: dict[zh] ?: zh
     }
 
-    private fun load(): Map<String, String> = synchronized(this) {
-        dictionary ?: run {
-            val loaded = runCatching {
-                appContext!!.assets.open("i18n/en.tsv").use { parseDictionary(it) }
-            }.getOrDefault(emptyMap())
-            dictionary = loaded
-            loaded
+    private fun dictionary(): Map<String, String> {
+        val current = language
+        dictionaries[current]?.let { return it }
+        return synchronized(this) {
+            dictionaries[current] ?: run {
+                val loaded = runCatching {
+                    appContext!!.assets.open("i18n/${current.code}.tsv").use { parseDictionary(it) }
+                }.getOrDefault(emptyMap())
+                dictionaries = dictionaries + (current to loaded)
+                loaded
+            }
         }
     }
 
-    /** 词典格式：每行 `中文<TAB>English`，换行、制表符、反斜杠分别写成 `\n`、`\t`、`\\`；以 `##` 开头的行是注释 */
+    /** 词典格式：每行 `中文<TAB>译文`，换行、制表符、反斜杠分别写成 `\n`、`\t`、`\\`；以 `##` 开头的行是注释 */
     internal fun parseDictionary(input: InputStream): Map<String, String> =
         parseDictionary(input.bufferedReader(Charsets.UTF_8).readText())
 
