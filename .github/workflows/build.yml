@@ -66,10 +66,34 @@ jobs:
       - name: Build release APK
         run: ./gradlew assembleRelease --stacktrace
 
-      - name: Upload APK
+      - name: Upload arm64-v8a APK
         uses: actions/upload-artifact@v4
         with:
-          name: MobileGH-release-apk
-          path: app/build/outputs/apk/release/*.apk
+          name: MobileGH-arm64-v8a-apk
+          path: app/build/outputs/apk/release/*arm64-v8a*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload armeabi-v7a APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MobileGH-armeabi-v7a-apk
+          path: app/build/outputs/apk/release/*armeabi-v7a*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload x86_64 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MobileGH-x86_64-apk
+          path: app/build/outputs/apk/release/*x86_64*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload universal APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MobileGH-universal-apk
+          path: app/build/outputs/apk/release/*universal*.apk
           if-no-files-found: error
           retention-days: 30
